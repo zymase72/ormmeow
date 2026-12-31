@@ -986,6 +986,34 @@ def see_through(win):
         win.attributes("-transparentcolor", KEY)
 
 
+def clear_photo(im):
+    """視窗上直接看得到的圖（娃娃、泡泡尾巴）。Mac 的 Tk 不會把有透明度的圖畫在透明的底上，
+    整張會不見（2027-01-01 在雲端 Mac 上發現），所以多帶一張同形狀的實心底，由 MacPic 先鋪好再疊圖"""
+    if not IS_MAC:
+        return ImageTk.PhotoImage(im.convert("RGB"))
+    ph = ImageTk.PhotoImage(im)
+    ph.under = ImageTk.BitmapImage(im.getchannel("A").point(lambda a: 255 if a else 0).convert("1"), foreground="#ffffff")
+    return ph
+
+
+class MacPic(tk.Canvas):
+    """Mac 用來放娃娃的元件，用法跟 Label 一樣：config(image=…)"""
+    def __init__(self, master, **kw):
+        super().__init__(master, width=1, height=1, **kw)
+        self.pics = [self.create_image(0, 0, anchor="nw") for _ in range(2)]
+
+    def config(self, image=None, **kw):
+        if image is not None:
+            kw.update(width=image.width(), height=image.height())
+            self.itemconfig(self.pics[0], image=image.under)
+            self.itemconfig(self.pics[1], image=image)
+            self.keep = image
+        return super().config(**kw)
+
+
+ClearLabel = MacPic if IS_MAC else tk.Label
+
+
 def borderless(win, typing=False):
     """沒有標題列的視窗。Mac 上要打字的視窗（取名字、待辦…）不能用 overrideredirect，不然鍵盤打不進去"""
     if IS_MAC and typing:
@@ -1069,7 +1097,7 @@ class Pet:
         borderless(r)
         r.attributes("-topmost", True)
         see_through(r)
-        self.label = tk.Label(r, bg=KEY, bd=0, highlightthickness=0, cursor="hand2")
+        self.label = ClearLabel(r, bg=KEY, bd=0, highlightthickness=0, cursor="hand2")
         self.label.pack()
 
         self.src = Image.open(DOLL).convert("RGBA")
@@ -1147,7 +1175,7 @@ class Pet:
         for rx, ry, anchor in ((0, 0, "nw"), (1, 0, "ne"), (0, 1, "sw"), (1, 1, "se")):
             tk.Frame(card, bg=KEY, width=3, height=3).place(relx=rx, rely=ry, anchor=anchor)
         # 小尾巴不放正中間、稍微歪一邊比較可愛（使用者 2026-11-19 要求）：靠左一點，尖端斜斜地指向娃娃
-        self.bub_tail_lbl = tk.Label(self.bub, bg=KEY, bd=0)
+        self.bub_tail_lbl = ClearLabel(self.bub, bg=KEY, bd=0, highlightthickness=0)
         self.bub_tail_lbl.pack(anchor="w", padx=(BUB_TAIL_X, 0))
         # 尾巴接上去的地方，把卡片下緣的外框蓋掉一小段
         self.bub_patch = tk.Frame(self.bub, bg=BG)
@@ -1320,7 +1348,7 @@ class Pet:
         im = im.resize((im.width * self.scale, im.height * self.scale), Image.NEAREST)
         bg = Image.new("RGBA", im.size, KEY_FILL)
         bg.alpha_composite(im)
-        ph = ImageTk.PhotoImage(bg if IS_MAC else bg.convert("RGB"))
+        ph = clear_photo(bg)
         self.cache[key] = ph
         return ph
 
@@ -1366,7 +1394,7 @@ class Pet:
                 if ch != ".":
                     tail.putpixel((x, y), (edge if ch == "D" else rgb) + (255,))
         tail = tail.resize((18, 15), Image.NEAREST)
-        self.bub_tail = ImageTk.PhotoImage(tail if IS_MAC else tail.convert("RGB"))
+        self.bub_tail = clear_photo(tail)
         self.bub_tail_lbl.config(image=self.bub_tail)
 
     def set_bubble(self, v):
@@ -2015,7 +2043,7 @@ class Pet:
             im = im.resize((im.width * self.scale, im.height * self.scale), Image.NEAREST)
             bg = Image.new("RGBA", im.size, KEY_FILL)
             bg.alpha_composite(im)
-            self.cache[key] = ImageTk.PhotoImage(bg if IS_MAC else bg.convert("RGB"))
+            self.cache[key] = clear_photo(bg)
         return self.cache[key]
 
     def guest_windows(self):
@@ -2028,7 +2056,7 @@ class Pet:
         borderless(self.gw)
         self.gw.attributes("-topmost", True)
         see_through(self.gw)
-        self.g_label = tk.Label(self.gw, bg=KEY, bd=0, highlightthickness=0, cursor="hand2")
+        self.g_label = ClearLabel(self.gw, bg=KEY, bd=0, highlightthickness=0, cursor="hand2")
         self.g_label.pack()
         self.g_label.bind("<ButtonRelease-1>", self.guest_click)
         for b in ("<Button-3>",) + (("<Button-2>", "<Control-Button-1>") if IS_MAC else ()):
