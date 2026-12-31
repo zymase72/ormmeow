@@ -701,6 +701,11 @@ EN.update(zip(LING_LETTERS, [
 ]))
 
 
+if IS_MAC:                      # Mac 的英文說明不要提到 Windows
+    for _k, _v in EN.items():
+        EN[_k] = _v.replace("start with Windows", "start at login").replace("when Windows starts", "when you log in")
+
+
 def T(s):
     """把中文換成目前的語言（找不到對應的就照原樣，例如使用者自己寫的話）"""
     return EN.get(s, s) if LANG == "en" else s
