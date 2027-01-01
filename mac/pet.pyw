@@ -605,6 +605,7 @@ EN = {
     "不要一直戳啦": "Stop poking me", "你戳太多下了": "That's too many pokes", "哼，先不理你": "Hmph, I'm ignoring you",
     "好啦，沒有生氣": "Okay, I'm not mad", "不可以再戳囉": "No more poking, okay?",
     "嗯？醒了": "Hm? I'm awake", "我還沒有名字": "I don't have a name yet",
+    "用兩指點我，可以打開選單": "Two-finger click me to open the menu",
     "按右鍵幫我取一個好嗎？": "Right-click and give me one?",
     "修改想說的話": "Edit what I say",
     "一行寫一句話，最多 %d 句。\n點娃娃或按「說說話」時，會隨機挑一句說。\n寫 {名字} 的地方會自動換成娃娃的名字。":
@@ -704,11 +705,26 @@ EN.update(zip(LING_LETTERS, [
 if IS_MAC:                      # Mac 的英文說明不要提到 Windows
     for _k, _v in EN.items():
         EN[_k] = _v.replace("start with Windows", "start at login").replace("when Windows starts", "when you log in")
+MAC_ZH = {}
+if IS_MAC:                      # MacBook 沒有右鍵，是用兩指點觸控板 (2027-01-01 使用者提醒)
+    for _k, _v in list(EN.items()):
+        _z = _k
+        for _a, _b in (("對我按右鍵，點選單", "用兩指點我 (或按滑鼠右鍵)，點選單"), ("其他功能都在右鍵選單裡。", "用兩指點我 (或按滑鼠右鍵)，其他功能都在選單裡。"),
+                       ("按右鍵開始下一顆", "兩指點我開始下一顆"), ("按右鍵可以看", "兩指點我可以看"), ("按右鍵幫我取", "兩指點我，幫我取")):
+            _z = _z.replace(_a, _b)
+        if _z != _k:
+            MAC_ZH[_k] = _z
+        for _a, _b in (("right-click me, click", "two-finger click me (or right-click), then click"),
+                       ("Everything else is in the right-click menu.", "Two-finger click me (or right-click) to open the menu."),
+                       ("Right-click to start", "Two-finger click me to start"), ("Right-click and give", "Two-finger click me and give"),
+                       ("right-click to read", "two-finger click me to read")):
+            _v = _v.replace(_a, _b)
+        EN[_k] = _v
 
 
 def T(s):
     """把中文換成目前的語言（找不到對應的就照原樣，例如使用者自己寫的話）"""
-    return EN.get(s, s) if LANG == "en" else s
+    return EN.get(s, s) if LANG == "en" else MAC_ZH.get(s, s)
 
 
 ICONS["cat"] = ["DD.......DD", "DPD.....DPD", "DPPDDDDDPPD", "DWWWWWWWWWD", "DWWWWWWWWWD", "DWDWWWWWDWD",
@@ -1220,6 +1236,8 @@ class Pet:
 
         self.place()
         self.say(T("嗨！%s來陪你了") % self.pet_name(), 4)
+        if IS_MAC and FIRST_RUN:                     # 第一次見面：告訴 MacBook 玩家怎麼打開選單
+            r.after(6000, lambda: self.say("用兩指點我，可以打開選單", 8))
         if SHOW_HELP and not self.cfg.get("help_seen") and not selftest:   # 第一次見面：自動打開使用說明（只有一次）
             self.cfg["help_seen"] = True
             self.save()

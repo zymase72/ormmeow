@@ -35,7 +35,7 @@ jobs:
           mkdir -p try && ditto -x -k "out/OrmMeow-mac-${{ matrix.arch }}.zip" try
           B=try/OrmMeow.app/Contents/MacOS/OrmMeow
           "$B" > run.txt 2>&1 & P=$!
-          sleep 15
+          sleep 12
           screencapture -x "out/shot-${{ matrix.arch }}.png" || true
           if kill -0 $P; then echo RUN-OK; else echo RUN-DEAD; cat run.txt; exit 1; fi
           kill $P; sleep 2; echo "--- run output"; cat run.txt
